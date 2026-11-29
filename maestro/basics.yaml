@@ -1,0 +1,7 @@
+appId: com.whatsapp
+---
+- launchApp
+- tapOn: ".*My Notes.*" //Regex to find the "My Notes" chat
+- tapOn: ".*message.*"
+- inputText: "hi"
+- tapOn: "Send"
