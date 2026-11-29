@@ -1,0 +1,207 @@
+# ╔══════════════════════════════════════════════════════════════╗
+# ║                    MAESTRO CHEAT SHEET                       ║
+# ║   Reference file. Valid YAML, but copy lines, don't run it.  ║
+# ╚══════════════════════════════════════════════════════════════╝
+#
+#  INDEX
+#   1  Header / config        6  Assertions & waiting
+#   2  App lifecycle          7  Screenshots & recording
+#   3  Tapping & selectors    8  Device & system
+#   4  Typing & keyboard      9  Flow control
+#   5  Scroll & swipe        10  JavaScript & variables
+#                            11  CLI  (comment block at bottom)
+#
+#  GOLDEN RULES
+#   - Text selectors are REGEX and must match the WHOLE text.
+#   - Use ".*word.*" for partial matches.
+#   - Prefer `id` over text when the app has stable ids.
+#   - Not finding an element? Run `maestro hierarchy` or `maestro studio`.
+
+# ═══ 1. HEADER / CONFIG ═════════════════════════════════════════
+appId: com.whatsapp          # app package name (required)
+name: Cheat sheet demo       # display name (optional)
+tags: [smoke, regression]    # filter with --include-tags
+env:                         # variables, used as ${USERNAME}
+  USERNAME: sahnik
+onFlowStart:                 # runs before the flow
+  - launchApp
+onFlowComplete:              # runs after the flow
+  - stopApp
+---                          # header ends, commands begin
+
+# ═══ 2. APP LIFECYCLE ═══════════════════════════════════════════
+- launchApp                  # open app from appId
+- launchApp:
+    appId: com.other.app     # open a different app
+    clearState: true         # wipe app data first
+    clearKeychain: true      # iOS only
+    stopApp: false           # keep running if already open
+    permissions:
+      all: allow             # or notifications: deny, etc.
+    arguments:
+      foo: bar               # launch arguments
+- stopApp                    # stop the app
+- killApp                    # kill it (simulates crash)
+- clearState                 # wipe app data
+- clearKeychain              # iOS keychain reset
+
+# ═══ 3. TAPPING & SELECTORS ═════════════════════════════════════
+# --- basic taps ---
+- tapOn: "Login"             # by text
+- tapOn: ".*Login.*"         # partial text (regex)
+- tapOn:
+    id: "login_button"       # by resource-id
+- tapOn:
+    point: "50%,90%"         # by position (% or px)
+- doubleTapOn: "Photo"       # double tap
+- longPressOn: "Message"     # long press
+
+# --- tap modifiers ---
+- tapOn:
+    text: "Item"
+    index: 1                 # 2nd match (0-based)
+- tapOn:
+    text: "Skip"
+    optional: true           # no fail if missing
+- tapOn:
+    text: "Next"
+    repeat: 3                # tap 3 times
+    delay: 500               # ms between taps
+- tapOn:
+    text: "Hold"
+    longPress: true          # long press via tapOn
+
+# --- relative selectors ---
+- tapOn:
+    text: "Edit"
+    below: "Profile"         # also above, leftOf, rightOf
+- tapOn:
+    text: "Row"
+    containsChild: "Subtitle" # has this child
+- tapOn:
+    text: "Toggle"
+    enabled: true            # also selected, checked, focused
+
+# ═══ 4. TYPING & KEYBOARD ═══════════════════════════════════════
+- inputText: "hello"         # type into focused field
+- inputRandomText            # random string
+- inputRandomNumber          # random number
+- inputRandomEmail           # random email
+- inputRandomPersonName      # random name
+- eraseText                  # delete text
+- eraseText: 5               # delete 5 characters
+- hideKeyboard               # dismiss keyboard
+- pressKey: Enter            # Enter, Backspace, Tab, Back, Home,
+                             # Lock, Power, Escape, Volume Up/Down
+- back                       # Android back button
+- copyTextFrom: "Order ID"   # saves to ${maestro.copiedText}
+- pasteText                  # paste copied text
+# Tip: tapOn the field first so it has focus.
+
+# ═══ 5. SCROLL & SWIPE ══════════════════════════════════════════
+- scroll                     # scroll down once
+- scrollUntilVisible:
+    element: "Settings"      # scroll until seen
+    direction: DOWN          # UP, DOWN, LEFT, RIGHT
+    timeout: 20000           # ms
+    centerElement: true      # bring to screen middle
+- swipe:
+    direction: LEFT          # simple directional swipe
+    duration: 400            # ms
+- swipe:
+    start: "90%,50%"         # point to point
+    end: "10%,50%"
+- swipe:
+    from: "Card"             # start from an element
+    direction: UP
+
+# ═══ 6. ASSERTIONS & WAITING ════════════════════════════════════
+- assertVisible: "Welcome"   # fail if not on screen
+- assertVisible:
+    id: "home_title"
+- assertNotVisible: "Error"  # fail if on screen
+- assertTrue: ${output.count > 3}  # JS expression must be true
+- extendedWaitUntil:
+    visible: "Dashboard"     # or notVisible
+    timeout: 10000           # ms, then fail
+- waitForAnimationToEnd      # wait for screen to settle
+- waitForAnimationToEnd:
+    timeout: 3000
+
+# ═══ 7. SCREENSHOTS & RECORDING ═════════════════════════════════
+- takeScreenshot: home       # saves home.png
+- startRecording: demo       # start video
+- stopRecording              # stop and save
+
+# ═══ 8. DEVICE & SYSTEM ═════════════════════════════════════════
+- openLink: "https://example.com"  # URL or deep link
+- setLocation:
+    latitude: 22.57          # fake GPS
+    longitude: 88.36
+- travel:
+    points:                  # simulate movement
+      - 22.57, 88.36
+      - 22.58, 88.37
+    speed: 50
+- setOrientation: LANDSCAPE_LEFT  # PORTRAIT, LANDSCAPE_RIGHT, UPSIDE_DOWN
+- setAirplaneMode: enabled   # enabled / disabled
+- toggleAirplaneMode         # flip it
+- addMedia:
+    - ./photo.jpg            # push file to gallery
+
+# ═══ 9. FLOW CONTROL ════════════════════════════════════════════
+# --- reuse another flow ---
+- runFlow: login.yaml
+- runFlow:
+    file: login.yaml
+    env:
+      USERNAME: test         # pass variables in
+
+# --- conditional ---
+- runFlow:
+    when:
+      visible: "Allow"       # also notVisible, platform: Android|iOS,
+                             # true: ${js expression}
+    commands:
+      - tapOn: "Allow"
+
+# --- loops ---
+- repeat:
+    times: 5                 # fixed count
+    commands:
+      - tapOn: "Next"
+- repeat:
+    while:
+      notVisible: "Done"     # loop until condition fails
+    commands:
+      - scroll
+
+# --- retry flaky steps ---
+- retry:
+    maxRetries: 3
+    commands:
+      - tapOn: "Submit"
+      - assertVisible: "Success"
+
+# ═══ 10. JAVASCRIPT & VARIABLES ═════════════════════════════════
+- evalScript: ${output.name = 'Sahnik'}  # inline JS
+- runScript: helper.js       # JS file; set output.x = ... inside
+- inputText: ${output.name}  # use a variable
+- inputText: ${USERNAME}     # env var (header or -e flag)
+
+# ═══ 11. CLI (run in terminal, not part of the flow) ════════════
+#  maestro test flow.yaml                    run one flow
+#  maestro test flows/                       run a whole folder
+#  maestro test -e USERNAME=sahnik flow.yaml pass env variable
+#  maestro test --include-tags=smoke flows/  only tagged flows
+#  maestro test --exclude-tags=slow flows/   skip tagged flows
+#  maestro test --continuous flow.yaml       re-run on save
+#  maestro test --device <id> flow.yaml      pick a device
+#  maestro test --format junit --output r.xml flows/   CI report
+#  maestro studio                            visual inspector
+#  maestro hierarchy                         dump UI tree
+#  maestro record flow.yaml                  run + record video
+#  maestro start-device --platform android   boot emulator
+#  maestro --version                         check version
+#
+#  Docs: https://docs.maestro.dev  (options vary by version)
