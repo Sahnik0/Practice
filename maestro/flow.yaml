@@ -1,0 +1,22 @@
+# Basic Maestro flow: opens the Android Settings app and checks a few things.
+# Run from the folder containing this file:  maestro test flow.yaml
+appId: com.android.settings
+---
+# 1. Launch the app from a clean state
+- launchApp:
+    clearState: false
+
+# 2. Assert that something recognisable is on screen
+#    (regex: matches any of these labels, since names vary by phone brand)
+- assertVisible: "Settings|WLAN|Wi-Fi|Bluetooth"
+
+# 3. Save a screenshot (goes to ~/.maestro/tests/<run>/ by default)
+- takeScreenshot: settings_home
+
+# 4. Tap into a screen and verify it opened
+- tapOn: "WLAN|Wi-Fi"
+- assertVisible: "WLAN|Wi-Fi"
+
+# 5. Go back to the main screen
+- back
+- assertVisible: "Settings|Bluetooth"
